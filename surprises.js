@@ -1,6 +1,6 @@
 window.DON_SURPRISES = {
-  17: { title: 'The invitation', short: 'Invite', icon: '♡', link: 'surprise.html?day=17' },
-  18: { title: 'Your little diary', short: 'Diary', icon: '♡', link: 'diary/index.html' },
+  17: { title: 'The Playlist', short: 'Playlist', icon: '♡', link: 'surprise.html?day=17' },
+  18: { title: 'Your little diary', short: 'Diary', icon: '♡', link: 'https://kzxrav.github.io/littlethings/' },
   19: { title: '', link: '' },
   20: { title: '', link: '' },
   21: { title: '', link: '' },

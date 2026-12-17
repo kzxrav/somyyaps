@@ -1,0 +1,56 @@
+'use strict';
+const first=new Date(2026,11,1).getDay(), dates=document.querySelector('#dates'), portal=document.querySelector('#portal'), canvas=document.querySelector('#sparkles'), ctx=canvas.getContext('2d'), motion=matchMedia('(prefers-reduced-motion: reduce)');
+let opening=false, frame=0, particles=[],last=0, portalTimer=0, navigationTimer=0;
+function resize(){const r=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*r;canvas.height=innerHeight*r;ctx?.setTransform(r,0,0,r,0,0)}resize();addEventListener('resize',resize);
+const colors=['#ed729d','#ffb7ce','#fff9ef','#d23b71','#ffda91','#c9a4ed'];
+function burst(x,y,n=12,big=false){if(motion.matches||!ctx)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*(big?330:170);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-45,life:.65+Math.random()*.65,age:0,rot:Math.random()*6,spin:(Math.random()-.5)*7,size:3+Math.random()*(big?12:8),color:colors[i%colors.length],heart:Math.random()<.6})}if(particles.length>280)particles.splice(0,particles.length-280);if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}}
+window.burst=burst;
+function tick(now){let dt=Math.min(.04,(now-last)/1000);last=now;ctx.clearRect(0,0,innerWidth,innerHeight);particles=particles.filter(p=>p.age<p.life);for(const p of particles){p.age+=dt;p.vx*=Math.pow(.32,dt);p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.spin*dt;ctx.save();const unit=Math.max(2,Math.round(p.size/3));const px=Math.round(p.x/unit)*unit,py=Math.round(p.y/unit)*unit;ctx.translate(px,py);ctx.globalAlpha=Math.max(0,Math.min(1,(p.life-p.age)*3));ctx.fillStyle=p.color;const pattern=p.heart?['0110110','1111111','1111111','0111110','0011100','0001000']:['00100','00100','11111','00100','00100'];for(let yy=0;yy<pattern.length;yy++)for(let xx=0;xx<pattern[yy].length;xx++)if(pattern[yy][xx]==='1')ctx.fillRect((xx-3)*unit,(yy-3)*unit,unit,unit);ctx.restore()}if(particles.length)frame=requestAnimationFrame(tick);else{frame=0;ctx.clearRect(0,0,innerWidth,innerHeight)}}
+function span(cls,text){let el=document.createElement('span');el.className=cls;el.textContent=text;return el}
+function reset(a){a.classList.remove('is-hover','pressed','opening');for(const k of ['--rx','--ry','--mx','--my'])a.style.removeProperty(k)}
+
+// Every date unlocks at 18:00 IST (12:30 UTC), regardless of local time zone.
+const unlockAt=day=>Date.UTC(2026,11,day,12,30,0);
+// Preview is a convenience flag, not authentication. Never share the preview URL.
+const previewMode=new URLSearchParams(location.search).get('preview')==='1';
+const isLocked=day=>!previewMode&&Date.now()<unlockAt(day);
+if(previewMode){const label=document.createElement('div');label.textContent='PREVIEW MODE · All dates unlocked';label.setAttribute('role','status');Object.assign(label.style,{position:'fixed',bottom:'6px',left:'50%',transform:'translateX(-50%)',zIndex:'60',padding:'5px 9px',background:'#fff6ec',border:'2px solid #a73a61',color:'#793149',font:'bold 11px monospace',pointerEvents:'none',whiteSpace:'nowrap'});document.body.append(label);}
+function syncDate(a,day,data){
+ const locked=isLocked(day);
+ a.classList.toggle('time-locked',locked);
+ if(locked){a.removeAttribute('href');a.setAttribute('role','button');a.tabIndex=0;a.setAttribute('aria-label',`December ${day}, locked until 6 PM IST`)}
+ else{a.href=data.link||`surprise.html?day=${day}`;a.removeAttribute('role');a.removeAttribute('tabindex');a.setAttribute('aria-label',`December ${day}: ${data.title||'A little surprise awaits'}`)}
+}
+const lockDialog=document.createElement('dialog');
+lockDialog.id='date-lock';lockDialog.setAttribute('aria-labelledby','lock-title');
+lockDialog.innerHTML=`<div class="lock-paper"><button type="button" class="lock-close" aria-label="Close countdown">×</button><div class="lock-icon" aria-hidden="true">♡</div><p class="lock-kicker">A LITTLE MORE PATIENCE</p><h2 id="lock-title"></h2><p id="lock-message">Something lovely is waiting for you, Don.</p><div class="lock-count" aria-label="Time remaining"><div><b id="lock-d">00</b><small>Days</small></div><div><b id="lock-h">00</b><small>Hours</small></div><div><b id="lock-m">00</b><small>Minutes</small></div><div><b id="lock-s">00</b><small>Seconds</small></div></div><p id="lock-time"></p><button type="button" class="lock-done">Back to December</button></div>`;
+document.body.append(lockDialog);
+let selectedLock=0;
+function updateCountdown(){
+ if(!selectedLock||!lockDialog.open)return;
+ const seconds=Math.max(0,Math.ceil((unlockAt(selectedLock)-Date.now())/1000));
+ const nums=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+ ['d','h','m','s'].forEach((k,i)=>{document.getElementById('lock-'+k).textContent=String(nums[i]).padStart(2,'0')});
+ if(!seconds){document.getElementById('lock-message').textContent='Your surprise is ready! ♡';lockDialog.querySelector('.lock-done').textContent='Open my surprise'}
+}
+function showDateLock(day){
+ selectedLock=day;
+ document.getElementById('lock-title').textContent=`December ${day} is still a secret`;
+ document.getElementById('lock-message').textContent='Something lovely is waiting for you, Don.';
+ document.getElementById('lock-time').textContent=`Unlocks December ${day}, 2026 at 6:00 PM IST`;
+ lockDialog.querySelector('.lock-done').textContent='Back to December';
+ if(!lockDialog.open)lockDialog.showModal();updateCountdown();
+}
+lockDialog.querySelector('.lock-close').onclick=()=>lockDialog.close();
+lockDialog.querySelector('.lock-done').onclick=()=>{const day=selectedLock;lockDialog.close();if(day&&!isLocked(day)){const a=dates.querySelector(`[data-day="${day}"]`);if(a){syncDate(a,day,window.DON_SURPRISES?.[day]||{});a.click()}}};
+lockDialog.addEventListener('click',e=>{if(e.target===lockDialog)lockDialog.close()});
+function refreshLocks(){dates.querySelectorAll('.tile[data-day]').forEach(a=>{const day=Number(a.dataset.day);if(a.classList.contains('time-locked')!==isLocked(day))syncDate(a,day,window.DON_SURPRISES?.[day]||{})});updateCountdown()}
+setInterval(refreshLocks,250);addEventListener('pageshow',refreshLocks);document.addEventListener('visibilitychange',refreshLocks);
+
+function openDate(a,day,data,e){if(isLocked(day)){e.preventDefault();showDateLock(day);return}syncDate(a,day,data);if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||motion.matches)return;if(opening){e.preventDefault();return}e.preventDefault();opening=true;a.classList.remove('pressed','is-hover');a.classList.add('opening');const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;burst(x,y,day===28?100:40,day===28);const ripple=span('ripple','');ripple.style.left='50%';ripple.style.top='50%';a.append(ripple);ripple.addEventListener('animationend',()=>ripple.remove(),{once:true});portal.style.setProperty('--px',`${x}px`);portal.style.setProperty('--py',`${y}px`);portal.style.setProperty('--top',`${y}px`);portal.style.setProperty('--left',`${x}px`);portal.style.setProperty('--right',`${innerWidth-x}px`);portal.style.setProperty('--bottom',`${innerHeight-y}px`);portal.style.setProperty('--radius',`${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+32}px`);document.querySelector('#portal-date').textContent=day===28?'Happy birthday, Don!':`December ${day}`;document.querySelector('#portal-caption').textContent=data.title||'A little surprise awaits…';portalTimer=setTimeout(()=>{portal.classList.add('show');burst(innerWidth/2,innerHeight/2,day===28?50:14,day===28)},200);navigationTimer=setTimeout(()=>location.assign(a.href),950)}
+for(let i=0;i<35;i++){const day=i-first+1,cell=document.createElement('div');cell.className='cell';if(day<1||day>31){cell.setAttribute('aria-hidden','true');dates.append(cell);continue}const data=day>=17&&day<=28?(window.DON_SURPRISES?.[day]||{}):null;if(!data){cell.append(span('number',day));cell.setAttribute('aria-label',`December ${day}`);dates.append(cell);continue}const a=document.createElement('a');a.className=`tile ${day===28?'birthday':data.link?'ready':'upcoming'}`;a.dataset.day=day;syncDate(a,day,data);a.append(span('glow',''),span('number',day),span('heart',day===28?'Cake':'Heart'),span('twinkle','✦'),span('label',data.short||''));for(const item of a.children)item.setAttribute('aria-hidden','true');a.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||motion.matches||opening)return;a.classList.add('is-hover');const r=a.getBoundingClientRect();burst(r.left+r.width*.5,r.top+r.height*.5,day===28?24:9,day===28)});a.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||motion.matches||opening)return;const r=cell.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;a.style.setProperty('--rx',`${(0.5-y)*15}deg`);a.style.setProperty('--ry',`${(x-.5)*17}deg`);a.style.setProperty('--mx',`${x*100}%`);a.style.setProperty('--my',`${y*100}%`)});a.addEventListener('pointerleave',()=>{if(!opening)reset(a)});a.addEventListener('pointerdown',()=>{if(!opening)a.classList.add('pressed')});for(const ev of ['pointerup','pointercancel','lostpointercapture'])a.addEventListener(ev,()=>a.classList.remove('pressed'));a.addEventListener('click',e=>openDate(a,day,data,e));a.addEventListener('keydown',e=>{if(isLocked(day)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showDateLock(day)}});cell.append(a);dates.append(cell)}
+addEventListener('pageshow',()=>{clearTimeout(portalTimer);clearTimeout(navigationTimer);opening=false;portal.classList.remove('show');document.querySelectorAll('.tile').forEach(a=>{reset(a);a.querySelectorAll('.ripple').forEach(r=>r.remove())});particles=[]});
+// True pixel glyphs: SVG rects remain sharp at any browser zoom.
+const glyphs={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'3':['111','001','111','001','111'],'4':['101','101','111','001','001'],'5':['111','100','111','001','111'],'6':['111','100','111','101','111'],'7':['111','001','010','010','010'],'8':['111','101','111','101','111'],'9':['111','101','111','001','111'],'S':['111','100','111','001','111'],'U':['101','101','101','101','111'],'N':['1001','1101','1011','1001','1001'],'M':['10001','11011','10101','10001','10001'],'O':['111','101','101','101','111'],'T':['111','010','010','010','010'],'E':['111','100','110','100','111'],'W':['10001','10001','10101','11011','10001'],'D':['110','101','101','101','110'],'H':['101','101','111','101','101'],'F':['111','100','110','100','100'],'R':['110','101','110','101','101'],'I':['111','010','010','010','111'],'A':['010','101','111','101','101']};
+function pixelGlyph(el){const text=el.textContent.toUpperCase(),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');let x=0;for(const ch of text){const pattern=glyphs[ch];if(!pattern)continue;for(let y=0;y<5;y++)for(let j=0;j<pattern[y].length;j++)if(pattern[y][j]==='1'){const r=document.createElementNS(ns,'rect');r.setAttribute('x',x+j);r.setAttribute('y',y);r.setAttribute('width',1);r.setAttribute('height',1);r.setAttribute('fill','currentColor');svg.append(r)}x+=pattern[0].length+1;}svg.setAttribute('viewBox',`0 0 ${x-1} 5`);svg.setAttribute('class','pixel-glyph');svg.setAttribute('aria-hidden','true');el.replaceChildren(svg)}
+document.querySelectorAll('.number,.weekdays span').forEach(pixelGlyph);

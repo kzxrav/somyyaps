@@ -3,7 +3,7 @@ window.DON_SURPRISES = {
   18: { title: 'Your little diary', short: 'Diary', icon: '♡', link: 'https://kzxrav.github.io/littlethings/' },
   19: { title: 'Tulip of Love', link: 'https://kzxrav.github.io/thetulip/' },
   20: { title: 'The Worlds', link: 'https://kzxrav.github.io/theworlds/' },
-  21: { title: '', link: '' },
+  21: { title: 'Detective Gungun', link: 'https://kzxrav.github.io/detectivegungun/' },
   22: { title: '', link: '' },
   23: { title: '', link: '' },
   24: { title: '', link: '' },

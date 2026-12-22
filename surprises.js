@@ -5,7 +5,7 @@ window.DON_SURPRISES = {
   20: { title: 'The Worlds', link: 'https://kzxrav.github.io/theworlds/' },
   21: { title: 'Detective Gungun', link: 'https://kzxrav.github.io/detectivegungun/' },
   22: { title: 'You and Me', link: 'https://kzxrav.github.io/youandme/' },
-  23: { title: '', link: '' },
+  23: { title: 'The Gallery', link: 'https://thegallery.zrensyx.workers.dev/' },
   24: { title: '', link: '' },
   25: { title: '', link: '' },
   26: { title: '', link: '' },

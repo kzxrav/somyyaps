@@ -8,7 +8,7 @@ window.DON_SURPRISES = {
   23: { title: 'The Gallery', link: 'https://thegallery.zrensyx.workers.dev/' },
   24: { title: 'Gifts', link: 'https://kzxrav.github.io/thegifts/' },
   25: { title: 'Cafe', link: 'https://kzxrav.github.io/thecafe/' },
-  26: { title: '', link: '' },
+  26: { title: 'Garden', link: 'http://kzxrav.github.io/thegarden/' },
   27: { title: '', link: '' },
   28: { title: 'Happy birthday, Don!', short: 'Birthday!', icon: '♔', link: '' }
 };
